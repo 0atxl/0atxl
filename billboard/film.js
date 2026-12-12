@@ -47,8 +47,6 @@ const Billboard = (() => {
     j.transit=.75+(secondsPerStop-workSeconds-.75)*jobs.length*share;
     start+=workSeconds+j.transit;
   }
-  // On the return pass the faces slip down into the wall, leaving their sockets
-  // ready for the next load. Neighbouring plates clear in the order the rig passes.
   const last=jobs.at(-1);
   function stage(t){
     let i=0;

@@ -160,5 +160,5 @@ const Drawing = (() => {
     for(const dx of [-2.6,2.6])oval(c,eyeColor,gx+dx,gy,1,1.55);
     c.restore();
   }
-  return {themes,mix,clamp,ease,ramp,between,pt,at,line,rect,oval,path,local,plate,recess,grid,platform,standing,pose,body,arm,boardLeft,boardRight};
+  return {themes,mix,clamp,ease,ramp,between,pt,at,line,rect,oval,path,local,plate,grid,platform,standing,pose,body,arm,boardLeft,boardRight};
 })();
