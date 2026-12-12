@@ -1,0 +1,7 @@
+{
+  "name": "contribution-billboard",
+  "private": true,
+  "dependencies": {
+    "playwright": "1.65.1"
+  }
+}

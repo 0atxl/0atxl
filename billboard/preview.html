@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fixed-camera contribution grid · @0atxl</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1117;--ink:#c9d1d9;--line:#36434b;--hi:#54b96f}
+:root[data-theme=light]{color-scheme:light;--bg:#fff;--ink:#37464c;--line:#abbab6;--hi:#29793e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif}
+main{width:100%;margin:clamp(0px,7vh,80px) auto}canvas{width:100%;height:auto;display:block;margin:auto}.small canvas{max-width:375px}
+nav{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:24px 4%}
+button,select{padding:6px 10px;border:1px solid var(--line);border-radius:5px;color:inherit;background:var(--bg);font:inherit;cursor:pointer}
+input{flex:1;min-width:90px;accent-color:var(--hi)}:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+#size[aria-pressed=true]{border-color:var(--hi)}@media(max-width:460px){#size{display:none}nav{gap:7px}}
+</style>
+<main><canvas id="film" width="1600" height="288" role="img" aria-label="Three stick figures ride a platform across a 53-week contribution grid. One carries silver plates, one seats them in empty sockets, and one checks each placement in a notebook. Each plate lights up green when it seats."></canvas>
+<nav aria-label="Playback controls"><button id="play">Pause</button><input id="seek" aria-label="Seek animation" type="range" min="0" max="2399" step="1" value="0"><select id="theme" aria-label="Theme"><option value="dark">Dark</option><option value="light">Light</option></select><button id="size" aria-pressed="false">375 px</button></nav></main>
+<script src="calendar.js"></script><script src="drawing.js"></script><script src="film.js"></script>
+<script>
+const by=id=>document.getElementById(id), canvas=by('film'), seek=by('seek'), play=by('play'), theme=by('theme');
+seek.max=Billboard.durationTicks-1;
+const params=new URLSearchParams(location.search);
+theme.value=params.get('theme') || (matchMedia('(prefers-color-scheme:light)').matches?'light':'dark');
+if(!theme.value)theme.value='dark';
+let paused=params.has('still')||matchMedia('(prefers-reduced-motion: reduce)').matches,tick=0,baseline=performance.now(),shown=-1;
+function paint(){document.documentElement.dataset.theme=theme.value;Billboard.draw(canvas,tick,theme.value);seek.value=tick;shown=tick;play.textContent=paused?'Play':'Pause'}
+function move(n){tick=Number(n);baseline=performance.now()-tick/.06;paint()}
+function animate(now){if(!paused){tick=Math.floor(Math.max(0,now-baseline)*.06)%Billboard.durationTicks;if(tick!==shown)paint()}requestAnimationFrame(animate)}
+play.onclick=()=>{paused=!paused;move(tick)};seek.oninput=()=>{paused=true;move(seek.value)};theme.onchange=paint;
+by('size').onclick=e=>e.currentTarget.setAttribute('aria-pressed',document.body.classList.toggle('small'));
+paint();requestAnimationFrame(animate);window.filmReady=Promise.resolve();
+</script></html>

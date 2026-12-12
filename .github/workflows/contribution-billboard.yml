@@ -1,0 +1,69 @@
+name: Refresh contribution billboard
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/contribution-billboard.yml'
+      - 'billboard/*.js'
+      - '!billboard/calendar.js'
+      - 'billboard/*.mjs'
+      - 'billboard/package*.json'
+      - 'billboard/preview.html'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: contribution-billboard
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Read contribution levels
+        id: calendar
+        working-directory: billboard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROFILE_LOGIN: ${{ github.repository_owner }}
+        run: |
+          node update-calendar.mjs
+          if [[ "$GITHUB_EVENT_NAME" != schedule ]] || ! git diff --quiet -- calendar.js || [[ ! -s exports/contribution-billboard-fixed-dark.gif || ! -s exports/contribution-billboard-fixed-light.gif ]]; then
+            echo 'render=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install renderer
+        if: steps.calendar.outputs.render == 'true'
+        working-directory: billboard
+        run: |
+          npm ci --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+      - name: Render both GIFs
+        if: steps.calendar.outputs.render == 'true'
+        working-directory: billboard
+        run: node export.mjs
+      - name: Publish the calendar and both GIFs together
+        if: steps.calendar.outputs.render == 'true'
+        env:
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          git add -- billboard/calendar.js billboard/exports/contribution-billboard-fixed-{dark,light}.gif
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh contribution billboard'
+          git push origin "HEAD:refs/heads/$BRANCH"
