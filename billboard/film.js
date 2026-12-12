@@ -50,15 +50,6 @@ const Billboard = (() => {
   // On the return pass the faces slip down into the wall, leaving their sockets
   // ready for the next load. Neighbouring plates clear in the order the rig passes.
   const last=jobs.at(-1);
-  function installed(index,k){
-    if(index>k.i || (index===k.i && k.u<seat)) return 0;
-    if(k.j!==last || k.transit===0) return 1;
-    const distance=jobs[0].station-last.station;
-    const order=(jobs.length-1-index)/Math.max(1,jobs.length-1);
-    const position=distance?clamp((jobs[index].station-last.station)/distance):order;
-    const crossing=.08+.68*(.8*position+.2*order);
-    return 1-ramp(k.travel,crossing,crossing+.18);
-  }
   function stage(t){
     let i=0;
     while(i+1<jobs.length && t>=jobs[i+1].start) i++;
@@ -228,15 +219,14 @@ const Billboard = (() => {
     const c=canvas.getContext('2d',{alpha:false}),p=Drawing.themes[theme]||Drawing.themes.dark;
     c.setTransform(1,0,0,1,0,0);c.fillStyle=p.bg;c.fillRect(0,0,width,height);
     c.setTransform(gridScale,0,0,gridScale,gridLeft,gridTop);
-    Drawing.grid(c,p,ledger,index=>installed(index,k),
-      index=>index===k.i?ramp(k.u,seat,seat+.32):1);
+    Drawing.grid(c,p,ledger,index=>k && index===k.i ? ramp(k.u,seat-.14,seat)*(1-ramp(k.u,seat,seat+.45)) : 0);
     if(!k) return;
     c.translate(k.station,0);
     Drawing.platform(c,p,k.deck);rack(c,p,k);
     const s=cargo(k),o=carrier(k,s),b=fitter(k,s),n=clerk(k);
     leanOnRail(o,k.inertia);leanOnRail(b,k.inertia);leanOnRail(n.a,k.inertia);
     Drawing.body(c,p,'orange',o);Drawing.body(c,p,'blue',b);
-    if(k.u<seat)plate(c,p,s);
+    if(k.u<seat)plate(c,p,{...s,blank:k.u<seat-.45,level:k.j.level});
     Drawing.arm(c,p,'orange',o,1);Drawing.arm(c,p,'blue',b,1);
     Drawing.body(c,p,'scribe',n.a);notebook(c,p,k,n);Drawing.arm(c,p,'scribe',n.a,1);pencil(c,p,n);
   }

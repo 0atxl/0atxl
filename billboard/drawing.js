@@ -3,12 +3,12 @@
 const Drawing = (() => {
   const themes={
     dark:{bg:'#0d1117',back:'#11191e',frame:'#27363a',edge:'#40504e',shadow:'#0a1013',socket:'#11161c',
-      stud:'#606b75',cat:'#526762',under:'#253532',blank:'#919da9',blankRim:'#d9e1e8',blankSide:'#53616e',levels:['#202a30','#104e36','#147246','#2da75a','#57d679'],
+      stud:'#606b75',cat:'#526762',under:'#253532',blank:'#919da9',blankRim:'#d9e1e8',blankSide:'#53616e',levels:['#161b22','#0e4429','#006d32','#26a641','#39d353'],
       rims:['#2b353a','#246547','#36875a','#55b976','#80e198'],sides:['#182125','#0a3628','#105137','#1d7242','#309351'],
       orange:'#ffa55e',orangeFar:'#c27543',blue:'#78b5ff',blueFar:'#4a82b7',scribe:'#e6e5d6',scribeFar:'#98a49d',
       face:'#182229',eye:'#152533',key:'#101a20',paper:'#f4e6b7',paperLine:'#ad9c79',pencil:'#ffc65d',mark:'#33483d'},
     light:{bg:'#ffffff',back:'#f5f8f6',frame:'#c0cdc6',edge:'#8fa69a',shadow:'#cad8cf',socket:'#d2d8df',
-      stud:'#89949e',cat:'#93a99e',under:'#6e897b',blank:'#aab6c2',blankRim:'#edf2f7',blankSide:'#61707e',levels:['#e5ece7','#a4dcb3','#69c585','#36a35d','#207543'],
+      stud:'#89949e',cat:'#93a99e',under:'#6e897b',blank:'#aab6c2',blankRim:'#edf2f7',blankSide:'#61707e',levels:['#eff2f5','#9be9a8','#40c463','#30a14e','#216e39'],
       rims:['#f4f7f4','#bcebc8','#92d7a2','#67bf7b','#41945b'],sides:['#cfdcd2','#82b896','#499d64','#2c854b','#195a33'],
       orange:'#d46625',orangeFar:'#9f532c',blue:'#2879b8',blueFar:'#235c86',scribe:'#475c59',scribeFar:'#748783',
       face:'#fbf4e5',eye:'#182a29',key:'#f9fbf7',paper:'#fff1bd',paperLine:'#bfab79',pencil:'#f3b641',mark:'#374e40'}
@@ -68,15 +68,8 @@ const Drawing = (() => {
     }
     c.restore();
   }
-  function recess(c,p,x,y){
-    rect(c,p.frame,x-14.8,y-14.6,30.3,30.4,2.5);rect(c,p.socket,x-13.8,y-13.6,27.5,27.4,2);
-    for(const dx of [-8,8]){
-      oval(c,p.stud,x+dx,y-6,1.65);rect(c,p.stud,x+dx-1,y+6,2.5,3.6,.6);
-    }
-    line(c,p.edge,1,[x-10,y+13],[x+10,y+13]);
-  }
   const boardLeft=-46*34-5, boardRight=6*34+34;
-  function grid(c,p,ledger,installed,power){
+  function grid(c,p,ledger,pulse){
     const right=boardRight, left=boardLeft;
     // The end brackets and the narrow return show the thickness of the display.
     rect(c,p.frame,left+3,0,right-left,239,4);
@@ -95,22 +88,17 @@ const Drawing = (() => {
         }
         const job=ledger.get(col*7+row);
         const level=Number(week[row]);
-        const face=job===undefined?1:installed(job);
-        if(face<1){
-          recess(c,p,x,y);
-          if(face>0){
-            c.save();c.beginPath();c.roundRect(x-14,y-14,29.5,30,2.5);c.clip();
-            plate(c,p,{x,y:y+31*(1-face),level,flat:true});c.restore();
-          }
-          continue;
-        }
-        const glow=job===undefined?1:power(job);
-        if(glow<1){
-          plate(c,p,{x,y,flat:true,blank:true});
-          c.save();c.globalAlpha=glow;plate(c,p,{x,y,level,flat:true});c.restore();
-        }else if(level===0){
+        // Never replace an active date with an empty socket during the loop.
+        if(level===0){
           rect(c,p.sides[0],x-14,y-12.6,28,28,2.45);rect(c,p.levels[0],x-14,y-14,28,28,2.45);
-        }else plate(c,p,{x,y,level,flat:true});
+        }else{
+          plate(c,p,{x,y,level,flat:true});
+          const glow=job===undefined?0:pulse(job);
+          if(glow>0){
+            c.save();c.globalAlpha=glow;c.strokeStyle=p.levels[4];c.lineWidth=2;
+            c.beginPath();c.roundRect(x-15,y-15,30,30,3);c.stroke();c.restore();
+          }
+        }
       }
     }
   }
