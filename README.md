@@ -6,3 +6,9 @@
 </picture>
 
 <sub><a href="https://atulk.me/">atulk.me</a> · <a href="mailto:hello@atulk.me">hello@atulk.me</a></sub>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./billboard/exports/contribution-billboard-fixed-dark.gif">
+  <source media="(prefers-color-scheme: light)" srcset="./billboard/exports/contribution-billboard-fixed-light.gif">
+  <img width="100%" alt="Three stick figures install silver plates that turn green on contact across Atul Kumar's 53-week contribution calendar." src="./billboard/exports/contribution-billboard-fixed-light.gif">
+</picture>
