@@ -11,7 +11,7 @@ button,select{padding:6px 10px;border:1px solid var(--line);border-radius:5px;co
 input{flex:1;min-width:90px;accent-color:var(--hi)}:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
 #size[aria-pressed=true]{border-color:var(--hi)}@media(max-width:460px){#size{display:none}nav{gap:7px}}
 </style>
-<main><canvas id="film" width="1600" height="288" role="img" aria-label="Three stick figures ride a platform across a 53-week contribution grid. One carries silver plates, one highlights active days, and one checks each placement in a notebook. Each plate lights up green when it seats."></canvas>
+<main><canvas id="film" width="1600" height="288" role="img" aria-label="Three stick figures ride a platform across a 53-week contribution grid. One carries silver plates, one seats them in empty sockets, and one checks each placement in a notebook. Each plate lights up green when it seats."></canvas>
 <nav aria-label="Playback controls"><button id="play">Pause</button><input id="seek" aria-label="Seek animation" type="range" min="0" max="2399" step="1" value="0"><select id="theme" aria-label="Theme"><option value="dark">Dark</option><option value="light">Light</option></select><button id="size" aria-pressed="false">375 px</button></nav></main>
 <script src="calendar.js"></script><script src="drawing.js"></script><script src="film.js"></script>
 <script>

@@ -49,24 +49,21 @@ const record=oldSource.match(/^const calendarData = (.+);$/m);
 const stored=record?JSON.parse(record[1]):null;
 const previous=stored?.login===login?stored:null;
 const isoStart=new Date(start).toISOString().slice(0,10);
-const latestDays=Object.keys(counts).reverse();
-function oldLevel(date){
-  if(!previous) return null;
-  const i=(Date.parse(date)-Date.parse(previous.start))/dayMs;
-  const cell=previous.weeks[Math.floor(i/7)]?.[i%7];
-  return cell && cell!=='.'?Number(cell):0;
+// The last four distinct active dates form a chronological FIFO. Deriving it
+// from GitHub also handles missed refreshes, corrections and expired dates.
+const active=Object.keys(counts);
+const recent=active.slice(-4);
+const older=active.slice(0,-4);
+const historical=(previous?.historical??[]).filter(date=>older.includes(date));
+// Keep existing destinations. Fill vacancies at the farthest available date
+// from any assigned stop, spreading deliveries even on sparse calendars.
+while(historical.length<4 && historical.length<older.length){
+  const assigned=[...recent,...historical].map(Date.parse);
+  const distance=date=>Math.min(...assigned.map(time=>Math.abs(Date.parse(date)-time)));
+  historical.push(older.reduce((a,b)=>distance(b)>distance(a)?b:a));
 }
-// A date key survives Sunday rollovers. Keep delayed work in order, merging
-// further increases on a queued date into its one physical plate.
-const waiting=new Map((previous?.pending??[]).filter(s=>counts[s.date]>0).map(s=>[s.date,s]));
-const increases=previous?latestDays.filter(d=>counts[d]>(previous.counts[d]??0)):latestDays.slice(0,1);
-for(const date of increases){
-  if(!waiting.has(date)) waiting.set(date,{date,before:oldLevel(date)});
-}
-const queue=[...waiting.values()];
-const route=queue.length?queue.slice(0,8):(previous?.route??[]).filter(s=>counts[s.date]>0);
-if(!route.length && latestDays.length) route.push({date:latestDays[0],before:null});
-const state={login,start:isoStart,through:days.at(-1).date,weeks,counts,route,pending:queue.slice(8)};
+historical.sort();
+const state={login,start:isoStart,through:days.at(-1).date,weeks,counts,recent,historical};
 const source='// Generated from GitHub. Route entries identify calendar dates, not column offsets.\n'+
   'const calendarData = '+JSON.stringify(state)+';\nconst contributionWeeks = calendarData.weeks;\n';
 const changed=oldSource!==source;
@@ -75,4 +72,4 @@ if(changed){
   writeFileSync(temp,source);
   renameSync(temp,file);
 }
-console.log((changed?'Updated':'Unchanged')+' calendar through '+days.at(-1).date+'; crew dates: '+route.map(s=>s.date).join(', '));
+console.log((changed?'Updated':'Unchanged')+' calendar through '+days.at(-1).date+'; crew dates: '+[...recent,...historical].join(', '));

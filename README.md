@@ -8,7 +8,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./billboard/exports/contribution-billboard-fixed-dark.gif">
   <source media="(prefers-color-scheme: light)" srcset="./billboard/exports/contribution-billboard-fixed-light.gif">
-  <img width="100%" alt="Three figures highlight active days across Atul Kumar’s 53-week GitHub contribution calendar." src="./billboard/exports/contribution-billboard-fixed-light.gif">
+  <img width="100%" alt="Three figures install tiles for recent and historical contributions across Atul Kumar’s 53-week GitHub contribution calendar." src="./billboard/exports/contribution-billboard-fixed-light.gif">
 </picture>
 
 <p align="center"><sub><a href="https://atulk.me/">atulk.me</a> &nbsp; · &nbsp; <a href="mailto:hello@atulk.me">hello@atulk.me</a></sub></p>

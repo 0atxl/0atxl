@@ -68,8 +68,15 @@ const Drawing = (() => {
     }
     c.restore();
   }
+  function recess(c,p,x,y){
+    rect(c,p.frame,x-14.8,y-14.6,30.3,30.4,2.5);rect(c,p.socket,x-13.8,y-13.6,27.5,27.4,2);
+    for(const dx of [-8,8]){
+      oval(c,p.stud,x+dx,y-6,1.65);rect(c,p.stud,x+dx-1,y+6,2.5,3.6,.6);
+    }
+    line(c,p.edge,1,[x-10,y+13],[x+10,y+13]);
+  }
   const boardLeft=-46*34-5, boardRight=6*34+34;
-  function grid(c,p,ledger,pulse){
+  function grid(c,p,ledger,installed,power){
     const right=boardRight, left=boardLeft;
     // The end brackets and the narrow return show the thickness of the display.
     rect(c,p.frame,left+3,0,right-left,239,4);
@@ -88,17 +95,22 @@ const Drawing = (() => {
         }
         const job=ledger.get(col*7+row);
         const level=Number(week[row]);
-        // Never replace an active date with an empty socket during the loop.
-        if(level===0){
-          rect(c,p.sides[0],x-14,y-12.6,28,28,2.45);rect(c,p.levels[0],x-14,y-14,28,28,2.45);
-        }else{
-          plate(c,p,{x,y,level,flat:true});
-          const glow=job===undefined?0:pulse(job);
-          if(glow>0){
-            c.save();c.globalAlpha=glow;c.strokeStyle=p.levels[4];c.lineWidth=2;
-            c.beginPath();c.roundRect(x-15,y-15,30,30,3);c.stroke();c.restore();
+        const face=job===undefined?1:installed(job);
+        if(face<1){
+          recess(c,p,x,y);
+          if(face>0){
+            c.save();c.beginPath();c.roundRect(x-14,y-14,29.5,30,2.5);c.clip();
+            plate(c,p,{x,y:y+31*(1-face),level,flat:true});c.restore();
           }
+          continue;
         }
+        const glow=job===undefined?1:power(job);
+        if(glow<1){
+          plate(c,p,{x,y,flat:true,blank:true});
+          c.save();c.globalAlpha=glow;plate(c,p,{x,y,level,flat:true});c.restore();
+        }else if(level===0){
+          rect(c,p.sides[0],x-14,y-12.6,28,28,2.45);rect(c,p.levels[0],x-14,y-14,28,28,2.45);
+        }else plate(c,p,{x,y,level,flat:true});
       }
     }
   }
@@ -160,5 +172,5 @@ const Drawing = (() => {
     for(const dx of [-2.6,2.6])oval(c,eyeColor,gx+dx,gy,1,1.55);
     c.restore();
   }
-  return {themes,mix,clamp,ease,ramp,between,pt,at,line,rect,oval,path,local,plate,grid,platform,standing,pose,body,arm,boardLeft,boardRight};
+  return {themes,mix,clamp,ease,ramp,between,pt,at,line,rect,oval,path,local,plate,recess,grid,platform,standing,pose,body,arm,boardLeft,boardRight};
 })();

@@ -9,21 +9,9 @@ const Billboard = (() => {
     return [];
   }));
   const byDate=new Map(active.map(cell=>[cell.date,cell]));
-  const stops=new Set(calendarData.route.map(stop=>byDate.get(stop.date)).filter(Boolean));
-  // Fill the remaining deliveries with real plates from across the calendar.
-  const visitedWeeks=new Set([...stops].map(cell=>cell.week));
-  for(const week of [0,26,43,13,36,48,20,52]){
-    const remaining=active.filter(cell=>!stops.has(cell));
-    if(stops.size>=8 || !remaining.length) break;
-    const unvisited=remaining.filter(cell=>!visitedWeeks.has(cell.week));
-    const choices=unvisited.length?unvisited:remaining;
-    const chosen=choices.reduce((best,d)=>Math.abs(d.week-week)<Math.abs(best.week-week)?d:best);
-    stops.add(chosen);visitedWeeks.add(chosen.week);
-  }
-  const [first,...rest]=stops;
-  const direction=first?.week>=26?-1:1;
-  rest.sort((a,b)=>direction*(a.week-b.week || a.row-b.row));
-  const itinerary=first?[first,...rest]:[];
+  // Keep queue order independent of the physical trip across the board.
+  const itinerary=[...calendarData.recent,...calendarData.historical]
+    .map(date=>byDate.get(date)).filter(Boolean).reverse();
   const jobs=itinerary.map((cell,i)=>{
     const y=cell.row*34+14, target=(cell.week-46)*34+14;
     const station=Math.max(Drawing.boardLeft+207,Math.min(Drawing.boardRight-190,target-40));
@@ -47,7 +35,18 @@ const Billboard = (() => {
     j.transit=.75+(secondsPerStop-workSeconds-.75)*jobs.length*share;
     start+=workSeconds+j.transit;
   }
+  // On the return pass the faces slip down into the wall, leaving their sockets
+  // ready for the next load. Neighbouring plates clear in the order the rig passes.
   const last=jobs.at(-1);
+  function installed(index,k){
+    if(index>k.i || (index===k.i && k.u<seat)) return 0;
+    if(k.j!==last || k.transit===0) return 1;
+    const distance=jobs[0].station-last.station;
+    const order=(jobs.length-1-index)/Math.max(1,jobs.length-1);
+    const position=distance?clamp((jobs[index].station-last.station)/distance):order;
+    const crossing=.08+.68*(.8*position+.2*order);
+    return 1-ramp(k.travel,crossing,crossing+.18);
+  }
   function stage(t){
     let i=0;
     while(i+1<jobs.length && t>=jobs[i+1].start) i++;
@@ -217,14 +216,15 @@ const Billboard = (() => {
     const c=canvas.getContext('2d',{alpha:false}),p=Drawing.themes[theme]||Drawing.themes.dark;
     c.setTransform(1,0,0,1,0,0);c.fillStyle=p.bg;c.fillRect(0,0,width,height);
     c.setTransform(gridScale,0,0,gridScale,gridLeft,gridTop);
-    Drawing.grid(c,p,ledger,index=>k && index===k.i ? ramp(k.u,seat-.14,seat)*(1-ramp(k.u,seat,seat+.45)) : 0);
+    Drawing.grid(c,p,ledger,index=>installed(index,k),
+      index=>index===k.i?ramp(k.u,seat,seat+.32):1);
     if(!k) return;
     c.translate(k.station,0);
     Drawing.platform(c,p,k.deck);rack(c,p,k);
     const s=cargo(k),o=carrier(k,s),b=fitter(k,s),n=clerk(k);
     leanOnRail(o,k.inertia);leanOnRail(b,k.inertia);leanOnRail(n.a,k.inertia);
     Drawing.body(c,p,'orange',o);Drawing.body(c,p,'blue',b);
-    if(k.u<seat)plate(c,p,{...s,blank:k.u<seat-.45,level:k.j.level});
+    if(k.u<seat)plate(c,p,s);
     Drawing.arm(c,p,'orange',o,1);Drawing.arm(c,p,'blue',b,1);
     Drawing.body(c,p,'scribe',n.a);notebook(c,p,k,n);Drawing.arm(c,p,'scribe',n.a,1);pencil(c,p,n);
   }
